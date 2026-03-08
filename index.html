@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Frame Picker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero">
+      <nav class="mode-switch" aria-label="Mode switcher">
+        <button class="mode-pill is-active" data-mode="frames" id="framesModeBtn" type="button">Frame Save Mode</button>
+        <button class="mode-pill" data-mode="pixels" id="pixelsModeBtn" type="button">Pixel Select Mode</button>
+      </nav>
+    </header>
+
+    <main>
+      <section class="mode-panel is-active" id="framesMode" aria-labelledby="framesModeBtn">
+        <div class="mode-grid">
+          <aside class="card controls-card">
+            <div class="card-head">
+              <h2>Video</h2>
+              <span class="status-chip" id="videoSourceLabel">Loading video...</span>
+            </div>
+
+            <div class="stack gap-12">
+              <button class="button button-primary" id="mainLoadPresetBtn" type="button" style="font-size: 1.2em; padding: 1em; border-radius: 0.5em;">⚡ Load Preset</button>
+              <div class="control-cluster">
+                <button class="button button-primary" id="togglePlaybackBtn" type="button">Play</button>
+                <button class="button button-soft" id="saveFrameBtn" type="button">Save Current Frame</button>
+                <button class="button button-soft" id="downloadFrameBtn" type="button">Download Current Frame</button>
+              </div>
+
+              <label class="field compact-field">
+                <span>Playback speed</span>
+                <select id="speedSelect">
+                  <option value="0.25">0.25x</option>
+                  <option value="0.5">0.5x</option>
+                  <option value="1" selected>1x</option>
+                  <option value="1.5">1.5x</option>
+                  <option value="2">2x</option>
+                </select>
+              </label>
+
+              <div class="shortcut-box">
+                <h3>Shortcuts</h3>
+                <ul>
+                  <li><kbd>Space</kbd> play or pause</li>
+                  <li><kbd>Left</kbd> and <kbd>Right</kbd> move 1 frame</li>
+                  <li><kbd>Shift</kbd> + <kbd>Left</kbd> and <kbd>Right</kbd> move 5 frames</li>
+                  <li><kbd>S</kbd> save the current frame</li>
+                  <li><kbd>D</kbd> download the current frame</li>
+                </ul>
+              </div>
+
+              <label class="upload-strip" for="videoFileInput">
+                <span>Use another video</span>
+              </label>
+
+              <div class="small-note" id="frameModeStatus"></div>
+            </div>
+          </aside>
+
+          <section class="card stage-card">
+            <div class="card-head">
+              <h2>Video Stage</h2>
+              <span class="stage-meta" id="videoMetaLabel">Waiting for metadata...</span>
+            </div>
+
+            <div class="video-shell">
+              <video id="sourceVideo" playsinline preload="auto"></video>
+            </div>
+
+            <div class="timeline-wrap">
+              <div class="timeline-bar" id="timelineBar" role="slider" tabindex="0" aria-label="Video timeline">
+                <div class="timeline-playhead" id="timelinePlayhead"></div>
+                <div class="timeline-markers" id="timelineMarkers"></div>
+              </div>
+              <div class="timeline-labels">
+                <span id="currentFrameLabel">Frame 0</span>
+                <span id="savedFrameCountLabel">0 saved frames</span>
+              </div>
+            </div>
+          </section>
+
+          <aside class="card saved-card">
+            <div class="card-head">
+              <h2>Saved Frames</h2>
+              <button class="button button-ghost" id="clearSavedFramesBtn" type="button">Clear All</button>
+            </div>
+
+            <div class="saved-frame-list" id="savedFrameList"></div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="mode-panel" id="pixelsMode" aria-labelledby="pixelsModeBtn" hidden>
+        <div class="mode-grid pixels-grid">
+          <aside class="card frame-bank-card">
+            <div class="card-head">
+              <h2>Frame Bank</h2>
+              <span class="status-chip" id="pixelFrameCountLabel">0 frames</span>
+            </div>
+
+            <div class="stack gap-12">
+              <div class="control-cluster vertical">
+                <button class="button button-primary" id="exportJsonBtn" type="button">Export JSON</button>
+                <button class="button button-soft" id="importJsonBtn" type="button">Import JSON</button>
+                <button class="button button-soft" id="loadPresetBtn" type="button">Load Preset</button>
+              </div>
+
+              <label class="field">
+                <span>Frame number</span>
+                <div class="field-row">
+                  <input id="pixelFrameInput" type="number" min="0" step="1" placeholder="370">
+                  <button class="button button-soft" id="selectFrameBtn" type="button">Open</button>
+                </div>
+              </label>
+
+              <label class="field compact-field">
+                <span>Highlight color (RGBA)</span>
+                <input id="highlightColorInput" type="text" value="rgba(191, 79, 47, 0.36)" placeholder="rgba(r, g, b, a)">
+              </label>
+
+              <div class="control-cluster vertical">
+                <button class="button button-soft" id="captureFrameForPixelsBtn" type="button">Load Frame From Video</button>
+                <button class="button button-soft" id="uploadFrameBtn" type="button">Upload Custom Frame</button>
+              </div>
+
+              <div class="small-note" id="pixelModeStatus"></div>
+
+              <div class="pixel-frame-list" id="pixelFrameList"></div>
+            </div>
+          </aside>
+
+          <section class="card editor-card">
+            <div class="card-head">
+              <h2 id="pixelEditorTitle">Pixel Editor</h2>
+              <span class="stage-meta" id="pixelEditorMeta">Pick a frame to begin.</span>
+            </div>
+
+            <div class="editor-actions">
+              <button class="button button-soft" id="downloadStoredFrameBtn" type="button">Download Frame</button>
+              <button class="button button-primary" id="downloadPixelMaskBtn" type="button">Download Pixels</button>
+              <button class="button button-danger" id="clearPixelsBtn" type="button">Clear Pixels</button>
+              <button class="button button-ghost" id="deleteFrameBtn" type="button">Delete Frame</button>
+            </div>
+
+            <div class="editor-canvas-shell">
+              <div class="editor-viewport">
+                <canvas id="pixelFrameCanvas"></canvas>
+                <canvas id="pixelOverlayCanvas"></canvas>
+              </div>
+            </div>
+          </section>
+
+          <aside class="card preview-card">
+            <div class="card-head">
+              <h2>Live Preview</h2>
+              <span class="status-chip" id="pixelCountChip">0 pixels</span>
+            </div>
+
+            <div class="preview-shell">
+              <canvas id="pixelPreviewCanvas"></canvas>
+            </div>
+
+            <div class="preview-nav" style="margin-top: 1em; display: flex; gap: 0.5em;">
+              <button class="button button-soft" id="previewBackBtn" onclick="window.location.hash = ''">← Back</button>
+              <button class="button button-primary" id="previewFullscreenBtn" onclick="window.location.hash = 'preview'" style="flex: 1;">⛶ Fullscreen</button>
+            </div>
+
+            <div class="small-note" id="previewMeta"></div>
+          </aside>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <input id="videoFileInput" type="file" accept="video/*" hidden>
+  <input id="frameUploadInput" type="file" accept="image/*" hidden>
+  <input id="jsonImportInput" type="file" accept="application/json,.json" hidden>
+
+  <script src="script.js"></script>
+</body>
+</html>
